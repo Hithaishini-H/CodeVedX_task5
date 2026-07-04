@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quizlet & Grade — Make and Take Quizzes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #FAF6EC;
+    --paper-deep: #F1EAD8;
+    --paper-line: #E1D7BE;
+    --ink: #23262B;
+    --ink-soft: #62666E;
+    --navy: #223A5E;
+    --navy-deep: #17293F;
+    --red-pen: #B7472A;
+    --red-pen-soft: #E7C9BF;
+    --green-check: #2E7D4F;
+    --green-soft: #D9ECE0;
+    --yellow: #F0C24B;
+    --shadow: rgba(35,38,43,0.14);
+    --radius: 10px;
+    --font-display: 'Zilla Slab', Georgia, serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-pen: 'Caveat', cursive;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--font-body);
+    color:var(--ink);
+    background:
+      linear-gradient(var(--paper-line) 1px, transparent 1px);
+    background-size: 100% 2.1em;
+    background-color: var(--paper);
+    min-height:100vh;
+  }
+  /* subtle margin rule like notebook paper, only on wide screens */
+  body::before{
+    content:"";
+    position:fixed; top:0; bottom:0; left:64px;
+    width:1px; background:rgba(183,71,42,0.18);
+    z-index:0; pointer-events:none;
+  }
+  @media (max-width:720px){ body::before{ display:none; } }
+
+  a{color:inherit;}
+  button{font-family:inherit;}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px;position:relative;z-index:1;}
+
+  /* ---------- Header ---------- */
+  header.topbar{
+    position:sticky; top:0; z-index:50;
+    background:rgba(250,246,236,0.92);
+    backdrop-filter: blur(6px);
+    border-bottom:2px solid var(--ink);
+  }
+  .topbar-inner{
+    max-width:980px;margin:0 auto;padding:14px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .brand{
+    display:flex;align-items:center;gap:10px;cursor:pointer;
+    font-family:var(--font-display); font-weight:700; font-size:1.4rem;
+    letter-spacing:-0.01em;
+  }
+  .brand .stamp{
+    width:34px;height:34px;border-radius:50%;
+    border:2.5px solid var(--red-pen); color:var(--red-pen);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-pen); font-weight:700; font-size:1.2rem;
+    transform:rotate(-8deg);
+  }
+  nav.mainnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .navlink{
+    font-size:0.92rem; font-weight:600; padding:8px 12px; border-radius:8px;
+    cursor:pointer; color:var(--navy); background:transparent; border:none;
+  }
+  .navlink:hover{background:var(--paper-deep);}
+  .navlink.active{background:var(--navy); color:var(--paper);}
+  .userpill{
+    display:flex; align-items:center; gap:8px; font-size:0.88rem;
+    padding:6px 8px 6px 12px; border-radius:20px; background:var(--paper-deep);
+    border:1px solid var(--paper-line);
+  }
+  .btn{
+    font-weight:600; font-size:0.92rem; padding:9px 16px; border-radius:8px;
+    border:2px solid var(--ink); background:var(--ink); color:var(--paper);
+    cursor:pointer; transition:transform .12s ease;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn.secondary{background:transparent; color:var(--ink);}
+  .btn.danger{background:transparent;border-color:var(--red-pen);color:var(--red-pen);}
+  .btn.small{padding:6px 12px;font-size:0.82rem;}
+  .btn:disabled{opacity:0.45; cursor:not-allowed; transform:none;}
+
+  main{max-width:980px;margin:0 auto;padding:36px 20px 90px;position:relative;z-index:1;}
+
+  /* ---------- Home ---------- */
+  .hero{padding:36px 0 20px;}
+  .eyebrow{
+    font-family:var(--font-pen); color:var(--red-pen); font-size:1.3rem;
+    display:inline-block; transform:rotate(-2deg); margin-bottom:2px;
+  }
+  h1.title{
+    font-family:var(--font-display); font-size:2.8rem; line-height:1.05;
+    margin:4px 0 14px; font-weight:700;
+  }
+  @media (max-width:600px){ h1.title{font-size:2.1rem;} }
+  .lede{font-size:1.08rem; color:var(--ink-soft); max-width:56ch; margin:0 0 30px;}
+  .hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:40px;}
+  .cardbtn{
+    flex:1 1 240px; text-align:left; padding:22px; border-radius:var(--radius);
+    border:2px solid var(--ink); background:var(--paper); cursor:pointer;
+    transition:transform .14s ease, box-shadow .14s ease;
+  }
+  .cardbtn:hover{transform:translateY(-3px) rotate(-0.3deg); box-shadow:6px 6px 0 var(--ink);}
+  .cardbtn .icon{font-size:1.6rem;}
+  .cardbtn h3{font-family:var(--font-display); margin:10px 0 4px; font-size:1.3rem;}
+  .cardbtn p{margin:0; color:var(--ink-soft); font-size:0.92rem;}
+  .cardbtn.alt{border-color:var(--navy);}
+  .cardbtn.alt:hover{box-shadow:6px 6px 0 var(--navy);}
+
+  .stats-strip{display:flex; gap:26px; flex-wrap:wrap; padding:18px 0; border-top:1px dashed var(--paper-line); border-bottom:1px dashed var(--paper-line); margin-bottom:10px;}
+  .stat{font-size:0.85rem; color:var(--ink-soft);}
+  .stat b{font-family:var(--font-display); display:block; font-size:1.5rem; color:var(--ink);}
+
+  /* ---------- Section headings ---------- */
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+  h2.section-title{font-family:var(--font-display); font-size:1.7rem; margin:0;}
+  .muted{color:var(--ink-soft);}
+
+  /* ---------- Quiz listing ---------- */
+  .quiz-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px;}
+  .quizcard{
+    background:var(--paper); border:2px solid var(--ink); border-radius:var(--radius);
+    padding:18px; cursor:pointer; position:relative; transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .quizcard:nth-child(3n+1){transform:rotate(-0.6deg);}
+  .quizcard:nth-child(3n+2){transform:rotate(0.5deg);}
+  .quizcard:nth-child(3n){transform:rotate(-0.3deg);}
+  .quizcard:hover{transform:translateY(-4px) rotate(0deg); box-shadow:5px 5px 0 var(--ink);}
+  .quizcard .tag{
+    position:absolute; top:-10px; right:14px; background:var(--yellow); color:var(--ink);
+    font-size:0.7rem; font-weight:700; padding:3px 9px; border-radius:12px; border:1.5px solid var(--ink);
+  }
+  .quizcard h3{font-family:var(--font-display); margin:6px 0 8px; font-size:1.2rem;}
+  .quizcard p.desc{font-size:0.86rem; color:var(--ink-soft); margin:0 0 14px; min-height:2.4em;}
+  .quizcard .meta{display:flex; justify-content:space-between; font-size:0.78rem; color:var(--ink-soft); border-top:1px dashed var(--paper-line); padding-top:10px;}
+  .empty-state{
+    border:2px dashed var(--paper-line); border-radius:var(--radius); padding:40px 24px;
+    text-align:center; color:var(--ink-soft);
+  }
+  .empty-state .big{font-family:var(--font-pen); font-size:1.8rem; color:var(--red-pen); display:block; margin-bottom:6px; transform:rotate(-2deg);}
+
+  /* ---------- Forms ---------- */
+  .form-card{background:var(--paper); border:2px solid var(--ink); border-radius:var(--radius); padding:26px; max-width:480px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-weight:600; font-size:0.85rem; margin-bottom:6px;}
+  .field input[type=text], .field input[type=password], .field textarea{
+    width:100%; padding:10px 12px; border:1.5px solid var(--ink); border-radius:6px;
+    font-family:inherit; font-size:0.96rem; background:#fff;
+  }
+  .field textarea{resize:vertical; min-height:60px;}
+  .field input:focus, .field textarea:focus{outline:2.5px solid var(--navy); outline-offset:1px;}
+  .form-error{color:var(--red-pen); font-size:0.85rem; margin:-6px 0 14px; font-weight:600;}
+  .form-note{font-size:0.82rem; color:var(--ink-soft); margin-top:14px;}
+  .authtabs{display:flex; gap:8px; margin-bottom:18px;}
+  .authtabs button{flex:1;}
+
+  /* Quiz creation */
+  .qblock{
+    background:var(--paper); border:1.5px solid var(--ink); border-radius:var(--radius);
+    padding:18px; margin-bottom:16px; position:relative;
+  }
+  .qblock .qnum{
+    position:absolute; top:-13px; left:14px; background:var(--navy); color:var(--paper);
+    font-family:var(--font-display); font-weight:700; font-size:0.8rem;
+    padding:3px 10px; border-radius:12px;
+  }
+  .opt-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .opt-row .letter{
+    width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;flex-shrink:0;
+  }
+  .opt-row input[type=text]{flex:1; padding:8px 10px; border:1.5px solid var(--ink); border-radius:6px; font-family:inherit;}
+  .opt-row input[type=radio]{width:18px;height:18px;accent-color:var(--green-check); flex-shrink:0;}
+  .qblock-actions{display:flex; justify-content:flex-end; margin-top:6px;}
+  .remove-link{background:none;border:none;color:var(--red-pen);font-size:0.8rem;font-weight:600;cursor:pointer;padding:4px;}
+  .add-question-btn{
+    width:100%; padding:14px; border:2px dashed var(--navy); border-radius:var(--radius);
+    background:transparent; color:var(--navy); font-weight:700; cursor:pointer; margin-bottom:20px;
+  }
+  .add-question-btn:hover{background:var(--paper-deep);}
+  .form-actions{display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+
+  /* ---------- Taking a quiz ---------- */
+  .take-wrap{max-width:640px; margin:0 auto;}
+  .progress-track{height:10px; background:var(--paper-deep); border:1.5px solid var(--ink); border-radius:6px; overflow:hidden; margin-bottom:8px;}
+  .progress-fill{height:100%; background:var(--navy); transition:width .25s ease;}
+  .progress-label{font-size:0.82rem; color:var(--ink-soft); margin-bottom:26px; display:flex; justify-content:space-between;}
+  .question-card{background:var(--paper); border:2px solid var(--ink); border-radius:var(--radius); padding:28px; margin-bottom:22px;}
+  .question-text{font-family:var(--font-display); font-size:1.35rem; margin:0 0 22px; line-height:1.35;}
+  .bubble-option{
+    display:flex; align-items:center; gap:14px; padding:12px 14px; border-radius:8px;
+    border:1.5px solid var(--paper-line); cursor:pointer; margin-bottom:10px; background:#fff;
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .bubble-option:hover{border-color:var(--navy);}
+  .bubble-option.selected{border-color:var(--navy); background:var(--paper-deep);}
+  .bubble{
+    width:32px;height:32px;border-radius:50%;border:2px solid var(--ink); flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;
+  }
+  .bubble-option.selected .bubble{background:var(--navy); color:var(--paper); border-color:var(--navy);}
+  .opt-text{font-size:0.98rem;}
+  .take-nav{display:flex; justify-content:space-between; align-items:center;}
+
+  /* ---------- Results ---------- */
+  .results-wrap{max-width:640px; margin:0 auto; text-align:center;}
+  .grade-circle{
+    width:150px;height:150px; border-radius:50%; border:4px solid var(--red-pen);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    margin:0 auto 8px; transform:rotate(-4deg); position:relative;
+  }
+  .grade-circle .grade-letter{font-family:var(--font-pen); font-size:3.2rem; color:var(--red-pen); font-weight:700; line-height:1;}
+  .grade-circle .grade-frac{font-size:0.78rem; color:var(--ink-soft); font-family:var(--font-body); margin-top:2px;}
+  .pen-note{font-family:var(--font-pen); color:var(--red-pen); font-size:1.4rem; transform:rotate(-2deg); display:inline-block; margin:6px 0 30px;}
+  .review-list{text-align:left;}
+  .review-item{background:var(--paper); border:1.5px solid var(--paper-line); border-radius:var(--radius); padding:16px 18px; margin-bottom:12px;}
+  .review-item.correct{border-left:5px solid var(--green-check);}
+  .review-item.incorrect{border-left:5px solid var(--red-pen);}
+  .review-head{display:flex; gap:10px; align-items:flex-start; font-weight:600; margin-bottom:8px;}
+  .mark{font-size:1.1rem; line-height:1.3;}
+  .mark.correct{color:var(--green-check);}
+  .mark.incorrect{color:var(--red-pen);}
+  .review-answer{font-size:0.86rem; color:var(--ink-soft); margin:2px 0;}
+  .review-answer.your-wrong{color:var(--red-pen);}
+  .review-answer.correct-answer{color:var(--green-check); font-weight:600;}
+
+  /* ---------- Misc ---------- */
+  .loading{padding:60px 0; text-align:center; color:var(--ink-soft); font-style:italic;}
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:var(--paper); padding:12px 20px; border-radius:8px;
+    font-size:0.88rem; z-index:200; box-shadow:0 4px 14px var(--shadow); opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);}
+  .breadcrumb{font-size:0.82rem; color:var(--ink-soft); margin-bottom:18px; cursor:pointer;}
+  .breadcrumb:hover{color:var(--navy); text-decoration:underline;}
+  footer{text-align:center; padding:30px 20px 50px; color:var(--ink-soft); font-size:0.8rem;}
+
+  @media (max-width:600px){
+    .topbar-inner{flex-wrap:wrap;}
+    nav.mainnav{order:3; width:100%; justify-content:flex-start; padding-top:4px;}
+    .form-card{padding:18px;}
+    .grade-circle{width:120px;height:120px;}
+    .grade-circle .grade-letter{font-size:2.5rem;}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand" onclick="go('home')">
+      <span class="stamp">Q</span>
+      <span>Quizlet &amp; Grade</span>
+    </div>
+    <nav class="mainnav" id="mainnav"></nav>
+    <div id="authArea"></div>
+  </div>
+</header>
+<main id="app"></main>
+<footer>Scores and quizzes are stored so anyone using this app can see them — don't use a real password.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================= State ============================= */
+const App = {
+  user: null,
+  view: 'home',
+  draftQuiz: null,
+  takeState: null,
+  lastQuizzes: [],
+  usingFallback: false,
+};
+
+/* ============================= Storage helpers ============================= */
+/* If persistent storage isn't available or isn't working in this environment,
+   the app falls back to an in-memory store so it still works for the current
+   session, and shows a banner explaining that data won't be saved. */
+const memoryStore = { shared: {}, personal: {} };
+
+async function checkStorageWorks(){
+  if(typeof window.storage === 'undefined') return false;
+  try{
+    const probeKey = '__quizmaker_probe__';
+    await window.storage.set(probeKey, JSON.stringify({t: Date.now()}), true);
+    const r = await window.storage.get(probeKey, true);
+    return !!(r && typeof r.value === 'string');
+  } catch(e){
+    console.warn('Persistent storage probe failed, using in-memory fallback:', e);
+    return false;
+  }
+}
+function showFallbackBanner(){
+  const existing = document.getElementById('fallbackBanner');
+  if(existing) return;
+  const banner = document.createElement('div');
+  banner.id = 'fallbackBanner';
+  banner.style.cssText = 'background:#3d2a20;color:#F5E6D8;font-size:0.82rem;text-align:center;padding:8px 16px;';
+  banner.textContent = "Persistent storage isn't available right now, so quizzes and scores are only kept for this session and will disappear on reload.";
+  document.body.insertBefore(banner, document.body.firstChild);
+}
+async function dbGet(key, shared=true){
+  if(App.usingFallback){
+    const b = shared ? memoryStore.shared : memoryStore.personal;
+    return (key in b) ? b[key] : null;
+  }
+  try{ const r = await window.storage.get(key, shared); return r ? r.value : null; }
+  catch(e){ return null; }
+}
+async function dbSet(key, value, shared=true){
+  const str = JSON.stringify(value);
+  if(App.usingFallback){
+    const b = shared ? memoryStore.shared : memoryStore.personal;
+    b[key] = str;
+    return {key, value:str, shared};
+  }
+  try{ return await window.storage.set(key, str, shared); }
+  catch(e){ console.error('storage set failed', e); return null; }
+}
+async function dbDelete(key, shared=true){
+  if(App.usingFallback){
+    const b = shared ? memoryStore.shared : memoryStore.personal;
+    delete b[key];
+    return {key, deleted:true, shared};
+  }
+  try{ return await window.storage.delete(key, shared); }
+  catch(e){ return null; }
+}
+async function dbList(prefix, shared=true){
+  if(App.usingFallback){
+    const b = shared ? memoryStore.shared : memoryStore.personal;
+    return Object.keys(b).filter(k => k.startsWith(prefix||''));
+  }
+  try{ const r = await window.storage.list(prefix, shared); return r ? r.keys : []; }
+  catch(e){ return []; }
+}
+function safeParse(str, fallback){
+  try{ return JSON.parse(str); }catch(e){ return fallback; }
+}
+
+/* ============================= Utilities ============================= */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function uid(prefix){ return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function letterFor(i){ return String.fromCharCode(65+i); }
+function gradeLetter(pct){
+  if(pct>=90) return 'A';
+  if(pct>=80) return 'B';
+  if(pct>=70) return 'C';
+  if(pct>=60) return 'D';
+  return 'F';
+}
+
+/* ============================= Sample quiz (for trying things out) ============================= */
+function sampleQuizData(){
+  return {
+    id: 'quiz_sample_general_knowledge',
+    title: 'General Knowledge Warm-Up',
+    description: 'Five quick questions to try out the quiz maker.',
+    author: 'Quizlet & Grade',
+    createdAt: Date.now(),
+    questions: [
+      { question:'What is the capital of France?', options:['Berlin','Madrid','Paris','Rome'], correctIndex:2 },
+      { question:'Which planet is known as the Red Planet?', options:['Venus','Mars','Jupiter','Saturn'], correctIndex:1 },
+      { question:'How many continents are there on Earth?', options:['5','6','7','8'], correctIndex:2 },
+      { question:'Who wrote "Romeo and Juliet"?', options:['Charles Dickens','William Shakespeare','Mark Twain','Jane Austen'], correctIndex:1 },
+      { question:'What is the chemical symbol for water?', options:['O2','H2O','CO2','NaCl'], correctIndex:1 }
+    ]
+  };
+}
+async function seedSampleQuiz(){
+  const key = 'quiz:' + sampleQuizData().id;
+  const existing = await dbGet(key, true);
+  if(!existing){
+    await dbSet(key, sampleQuizData(), true);
+    showToast('Sample quiz added!');
+  } else {
+    showToast('Sample quiz is already in the list.');
+  }
+  go('listing');
+}
+
+
+async function handleRegister(username, password, confirm){
+  username = (username||'').trim();
+  if(username.length < 2) return {error:'Pick a username with at least 2 characters.'};
+  if(!password || password.length < 4) return {error:'Password needs at least 4 characters.'};
+  if(password !== confirm) return {error:"Passwords don't match."};
+  const key = 'user:' + username.toLowerCase();
+  const existing = await dbGet(key);
+  if(existing) return {error:'That username is already taken.'};
+  await dbSet(key, {username, password, joinedAt: Date.now()});
+  return {ok:true, username};
+}
+async function handleLogin(username, password){
+  username = (username||'').trim();
+  const key = 'user:' + username.toLowerCase();
+  const raw = await dbGet(key);
+  if(!raw) return {error:'No account with that username yet — register instead?'};
+  const data = safeParse(raw, null);
+  if(!data || data.password !== password) return {error:'Incorrect password.'};
+  return {ok:true, username: data.username};
+}
+function logout(){
+  App.user = null;
+  showToast("Signed out. See you next time!");
+  go('home');
+}
+
+/* ============================= Router ============================= */
+function go(view, param, extra){
+  App.view = view;
+  render(view, param, extra);
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
+function renderNav(){
+  const nav = document.getElementById('mainnav');
+  const links = [
+    ['home','Home'],
+    ['listing','Browse Quizzes'],
+    ['create','Create a Quiz'],
+  ];
+  nav.innerHTML = links.map(([v,label]) =>
+    `<button class="navlink ${App.view===v?'active':''}" onclick="go('${v}')">${label}</button>`
+  ).join('');
+
+  const authArea = document.getElementById('authArea');
+  if(App.user){
+    authArea.innerHTML = `
+      <div class="userpill">
+        <span>👋 <b>${escapeHtml(App.user)}</b></span>
+        <button class="btn small secondary" onclick="go('myresults')">My results</button>
+        <button class="btn small danger" onclick="logout()">Log out</button>
+      </div>`;
+  } else {
+    authArea.innerHTML = `<button class="btn small" onclick="go('auth')">Log in / Register</button>`;
+  }
+}
+
+/* ============================= Views ============================= */
+async function render(view, param, extra){
+  renderNav();
+  const app = document.getElementById('app');
+  try{
+    if(view==='home') return await renderHome();
+    if(view==='auth') return renderAuth('login');
+    if(view==='listing') return await renderListing();
+    if(view==='create') return renderCreate();
+    if(view==='take') return await renderTake(param);
+    if(view==='results') return await renderResults(param, extra);
+    if(view==='myresults') return await renderMyResults();
+    app.innerHTML = '<div class="empty-state">Page not found.</div>';
+  } catch(err){
+    console.error('Render failed:', err);
+    app.innerHTML = `
+      <div class="empty-state">
+        <span class="big">something went wrong</span>
+        That didn't load correctly.
+        <div style="margin-top:16px;"><button class="btn" onclick="go('${view}'${param!==undefined?`,'${param}'`:''})">Try again</button> <button class="btn secondary" onclick="go('home')">Go home</button></div>
+      </div>`;
+  }
+}
+
+/* ---------- Home ---------- */
+async function renderHome(){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="hero">
+      <span class="eyebrow">pop quiz —</span>
+      <h1 class="title">Build a quiz in minutes.<br>Grade it instantly.</h1>
+      <p class="lede">Write your own questions, share them with anyone, and see results marked the moment the last answer is submitted — red pen included.</p>
+      <div class="hero-actions">
+        <button class="cardbtn" onclick="go('create')">
+          <div class="icon">📝</div>
+          <h3>Create a quiz</h3>
+          <p>Add questions, four answer choices each, and mark the correct one.</p>
+        </button>
+        <button class="cardbtn alt" onclick="go('listing')">
+          <div class="icon">🎯</div>
+          <h3>Take a quiz</h3>
+          <p>Browse what others have made and see how you score.</p>
+        </button>
+      </div>
+      <div class="stats-strip" id="homeStats">
+        <div class="stat"><b>…</b>quizzes live</div>
+        <div class="stat"><b>…</b>questions written</div>
+      </div>
+      <p class="muted" style="font-size:0.88rem;">New here? <a href="#" onclick="seedSampleQuiz();return false;" style="color:var(--navy); font-weight:600;">Add a sample quiz</a> to try taking one right away.</p>
+    </div>
+  `;
+  const keys = await dbList('quiz:', true);
+  let qcount = keys.length, questionCount = 0;
+  for(const k of keys){
+    const raw = await dbGet(k, true);
+    const q = safeParse(raw, null);
+    if(q) questionCount += (q.questions||[]).length;
+  }
+  const stats = document.getElementById('homeStats');
+  if(stats){
+    stats.innerHTML = `
+      <div class="stat"><b>${qcount}</b>quiz${qcount===1?'':'zes'} live</div>
+      <div class="stat"><b>${questionCount}</b>question${questionCount===1?'':'s'} written</div>
+    `;
+  }
+}
+
+/* ---------- Auth ---------- */
+function renderAuth(mode){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="form-card" style="margin:0 auto;">
+      <div class="authtabs">
+        <button class="btn ${mode==='login'?'':'secondary'}" onclick="renderAuth('login')">Log in</button>
+        <button class="btn ${mode==='register'?'':'secondary'}" onclick="renderAuth('register')">Register</button>
+      </div>
+      <div id="authFormHost"></div>
+    </div>
+  `;
+  const host = document.getElementById('authFormHost');
+  if(mode==='login'){
+    host.innerHTML = `
+      <div class="field"><label for="li-user">Username</label><input id="li-user" type="text" autocomplete="username"></div>
+      <div class="field"><label for="li-pass">Password</label><input id="li-pass" type="password" autocomplete="current-password"></div>
+      <div class="form-error" id="authErr" style="display:none;"></div>
+      <button class="btn" style="width:100%;" onclick="submitLogin()">Log in</button>
+      <p class="form-note">This is a lightweight demo login — accounts and passwords are stored so the app can tell users apart, not for real security. Please don't reuse a real password.</p>
+    `;
+  } else {
+    host.innerHTML = `
+      <div class="field"><label for="re-user">Username</label><input id="re-user" type="text" autocomplete="username"></div>
+      <div class="field"><label for="re-pass">Password</label><input id="re-pass" type="password" autocomplete="new-password"></div>
+      <div class="field"><label for="re-pass2">Confirm password</label><input id="re-pass2" type="password" autocomplete="new-password"></div>
+      <div class="form-error" id="authErr" style="display:none;"></div>
+      <button class="btn" style="width:100%;" onclick="submitRegister()">Create account</button>
+      <p class="form-note">This is a lightweight demo login — accounts and passwords are stored so the app can tell users apart, not for real security. Please don't reuse a real password.</p>
+    `;
+  }
+}
+function showAuthError(msg){
+  const el = document.getElementById('authErr');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+async function submitLogin(){
+  const username = document.getElementById('li-user').value;
+  const password = document.getElementById('li-pass').value;
+  const res = await handleLogin(username, password);
+  if(res.error) return showAuthError(res.error);
+  App.user = res.username;
+  showToast('Welcome back, ' + res.username + '!');
+  go('home');
+}
+async function submitRegister(){
+  const username = document.getElementById('re-user').value;
+  const password = document.getElementById('re-pass').value;
+  const confirm = document.getElementById('re-pass2').value;
+  const res = await handleRegister(username, password, confirm);
+  if(res.error) return showAuthError(res.error);
+  App.user = res.username;
+  showToast('Account created — welcome, ' + res.username + '!');
+  go('home');
+}
+
+/* ---------- Listing ---------- */
+async function renderListing(){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="section-head">
+      <h2 class="section-title">Browse quizzes</h2>
+      <button class="btn secondary" onclick="go('create')">+ New quiz</button>
+    </div>
+    <div id="listingHost" class="loading">Fetching quizzes…</div>
+  `;
+  const keys = await dbList('quiz:', true);
+  const quizzes = [];
+  for(const k of keys){
+    const raw = await dbGet(k, true);
+    const q = safeParse(raw, null);
+    if(q) quizzes.push(q);
+  }
+  quizzes.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  App.lastQuizzes = quizzes;
+  const host = document.getElementById('listingHost');
+  if(quizzes.length===0){
+    host.innerHTML = `
+      <div class="empty-state">
+        <span class="big">no quizzes yet!</span>
+        Be the first to write one — or try a ready-made sample.
+        <div style="margin-top:16px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn" onclick="go('create')">Create a quiz</button>
+          <button class="btn secondary" onclick="seedSampleQuiz()">Add a sample quiz</button>
+        </div>
+      </div>`;
+    return;
+  }
+  host.className = 'quiz-grid';
+  host.innerHTML = quizzes.map(q => `
+    <div class="quizcard" onclick="go('take','${q.id}')">
+      <span class="tag">${(q.questions||[]).length} Q</span>
+      <h3>${escapeHtml(q.title)}</h3>
+      <p class="desc">${escapeHtml(q.description || 'No description provided.')}</p>
+      <div class="meta"><span>by ${escapeHtml(q.author)}</span><span>Take it →</span></div>
+    </div>
+  `).join('');
+}
+
+/* ---------- Create ---------- */
+function blankQuestion(){
+  return {question:'', options:['','','',''], correctIndex: null};
+}
+function ensureDraft(){
+  if(!App.draftQuiz){
+    App.draftQuiz = {title:'', description:'', questions:[blankQuestion()]};
+  }
+}
+function renderCreate(){
+  const app = document.getElementById('app');
+  if(!App.user){
+    app.innerHTML = `
+      <div class="empty-state">
+        <span class="big">log in to create a quiz</span>
+        Quizzes are signed with an author name so people know who made them.
+        <div style="margin-top:16px;"><button class="btn" onclick="go('auth')">Log in / Register</button></div>
+      </div>`;
+    return;
+  }
+  ensureDraft();
+  const d = App.draftQuiz;
+  app.innerHTML = `
+    <div class="section-head">
+      <h2 class="section-title">Create a quiz</h2>
+      <span class="muted">Signed by ${escapeHtml(App.user)}</span>
+    </div>
+    <div class="field">
+      <label for="qz-title">Quiz title</label>
+      <input id="qz-title" type="text" placeholder="e.g. Capital Cities of the World" value="${escapeHtml(d.title)}" oninput="App.draftQuiz.title=this.value">
+    </div>
+    <div class="field">
+      <label for="qz-desc">Description (optional)</label>
+      <textarea id="qz-desc" placeholder="What's this quiz about?" oninput="App.draftQuiz.description=this.value">${escapeHtml(d.description)}</textarea>
+    </div>
+    <div id="questionsHost"></div>
+    <button class="add-question-btn" onclick="addQuestion()">+ Add another question</button>
+    <div class="form-error" id="createErr" style="display:none;"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="submitQuiz()">Publish quiz</button>
+      <button class="btn secondary" onclick="discardDraft()">Discard</button>
+    </div>
+  `;
+  renderQuestionBlocks();
+}
+function renderQuestionBlocks(){
+  const host = document.getElementById('questionsHost');
+  const d = App.draftQuiz;
+  host.innerHTML = d.questions.map((q, qi) => `
+    <div class="qblock">
+      <span class="qnum">Question ${qi+1}</span>
+      <div class="field" style="margin-top:8px;">
+        <input type="text" placeholder="Type your question…" value="${escapeHtml(q.question)}"
+          oninput="App.draftQuiz.questions[${qi}].question=this.value">
+      </div>
+      ${q.options.map((opt,oi)=>`
+        <div class="opt-row">
+          <span class="letter">${letterFor(oi)}</span>
+          <input type="text" placeholder="Answer choice ${letterFor(oi)}" value="${escapeHtml(opt)}"
+            oninput="App.draftQuiz.questions[${qi}].options[${oi}]=this.value">
+          <input type="radio" name="correct-${qi}" ${q.correctIndex===oi?'checked':''}
+            title="Mark as correct answer" onchange="App.draftQuiz.questions[${qi}].correctIndex=${oi}">
+        </div>
+      `).join('')}
+      <div class="qblock-actions">
+        ${d.questions.length>1 ? `<button class="remove-link" onclick="removeQuestion(${qi})">Remove this question</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+function addQuestion(){
+  App.draftQuiz.questions.push(blankQuestion());
+  renderQuestionBlocks();
+}
+function removeQuestion(idx){
+  App.draftQuiz.questions.splice(idx,1);
+  renderQuestionBlocks();
+}
+function discardDraft(){
+  App.draftQuiz = null;
+  go('home');
+}
+function showCreateError(msg){
+  const el = document.getElementById('createErr');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+async function submitQuiz(){
+  const d = App.draftQuiz;
+  if(!d.title.trim()) return showCreateError('Give your quiz a title.');
+  for(let i=0;i<d.questions.length;i++){
+    const q = d.questions[i];
+    if(!q.question.trim()) return showCreateError(`Question ${i+1} needs text.`);
+    if(q.options.some(o=>!o.trim())) return showCreateError(`Question ${i+1} needs all four answer choices filled in.`);
+    if(q.correctIndex===null || q.correctIndex===undefined) return showCreateError(`Question ${i+1} needs a correct answer marked.`);
+  }
+  const quiz = {
+    id: uid('quiz'),
+    title: d.title.trim(),
+    description: d.description.trim(),
+    author: App.user,
+    createdAt: Date.now(),
+    questions: d.questions.map(q => ({
+      question: q.question.trim(),
+      options: q.options.map(o=>o.trim()),
+      correctIndex: q.correctIndex
+    }))
+  };
+  await dbSet('quiz:' + quiz.id, quiz, true);
+  App.draftQuiz = null;
+  showToast('Quiz published!');
+  go('listing');
+}
+
+/* ---------- Taking a quiz ---------- */
+async function renderTake(quizId){
+  const app = document.getElementById('app');
+  app.innerHTML = `<div class="loading">Loading quiz…</div>`;
+  if(!App.user){
+    app.innerHTML = `
+      <div class="empty-state">
+        <span class="big">log in to take this quiz</span>
+        We use your account to save your score.
+        <div style="margin-top:16px;"><button class="btn" onclick="go('auth')">Log in / Register</button></div>
+      </div>`;
+    return;
+  }
+  let quiz;
+  try{
+    const raw = await dbGet('quiz:' + quizId, true);
+    quiz = safeParse(raw, null);
+  } catch(e){
+    quiz = null;
+  }
+  if(!quiz){
+    app.innerHTML = `
+      <div class="empty-state">
+        <span class="big">quiz not found</span>
+        It may have been removed, or it hasn't finished saving yet.
+        <div style="margin-top:16px; display:flex; gap:10px; justify-content:center;">
+          <button class="btn" onclick="go('take','${quizId}')">Try again</button>
+          <button class="btn secondary" onclick="go('listing')">Back to quizzes</button>
+        </div>
+      </div>`;
+    return;
+  }
+  // Repair/validate questions so a malformed entry can't render as a blank card
+  const validQuestions = (quiz.questions||[]).filter(q =>
+    q && typeof q.question === 'string' && q.question.trim() &&
+    Array.isArray(q.options) && q.options.length >= 2 && q.options.every(o=>typeof o==='string') &&
+    Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length
+  );
+  if(validQuestions.length === 0){
+    app.innerHTML = `
+      <div class="empty-state">
+        <span class="big">this quiz has no valid questions</span>
+        It looks like this quiz wasn't saved correctly.
+        <div style="margin-top:16px;"><button class="btn" onclick="go('listing')">Back to quizzes</button></div>
+      </div>`;
+    return;
+  }
+  quiz = {...quiz, questions: validQuestions};
+  if(!App.takeState || App.takeState.quiz.id !== quiz.id){
+    App.takeState = {quiz, index:0, answers: new Array(quiz.questions.length).fill(null)};
+  }
+  renderQuestionScreen();
+}
+function renderQuestionScreen(){
+  const app = document.getElementById('app');
+  const st = App.takeState;
+  if(!st || !st.quiz || !st.quiz.questions || !st.quiz.questions.length){
+    app.innerHTML = `<div class="empty-state"><span class="big">something went wrong</span>This quiz couldn't be loaded.<div style="margin-top:16px;"><button class="btn" onclick="go('listing')">Back to quizzes</button></div></div>`;
+    return;
+  }
+  st.index = Math.min(Math.max(st.index, 0), st.quiz.questions.length - 1);
+  const total = st.quiz.questions.length;
+  const q = st.quiz.questions[st.index];
+  const pct = Math.round(((st.index)/total)*100);
+  app.innerHTML = `
+    <div class="take-wrap">
+      <div class="breadcrumb" onclick="exitTake()">&larr; Back to quizzes</div>
+      <h2 class="section-title" style="margin-bottom:4px;">${escapeHtml(st.quiz.title)}</h2>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-label"><span>Question ${st.index+1} of ${total}</span><span>${pct}% done</span></div>
+      <div class="question-card">
+        <p class="question-text">${escapeHtml(q.question)}</p>
+        <div id="optionsHost">
+          ${q.options.map((opt,oi)=>`
+            <div class="bubble-option ${st.answers[st.index]===oi?'selected':''}" onclick="selectOption(${oi})">
+              <span class="bubble">${letterFor(oi)}</span>
+              <span class="opt-text">${escapeHtml(opt)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="take-nav">
+        <button class="btn secondary" ${st.index===0?'disabled':''} onclick="prevQuestion()">← Previous</button>
+        <button class="btn" id="nextBtn" ${st.answers[st.index]===null?'disabled':''} onclick="nextQuestion()">
+          ${st.index===total-1 ? 'Submit quiz' : 'Next →'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+function selectOption(oi){
+  App.takeState.answers[App.takeState.index] = oi;
+  renderQuestionScreen();
+}
+function prevQuestion(){
+  App.takeState.index = Math.max(0, App.takeState.index - 1);
+  renderQuestionScreen();
+}
+async function nextQuestion(){
+  const st = App.takeState;
+  if(st.index < st.quiz.questions.length - 1){
+    st.index++;
+    renderQuestionScreen();
+  } else {
+    await finishQuiz();
+  }
+}
+function exitTake(){
+  App.takeState = null;
+  go('listing');
+}
+async function finishQuiz(){
+  const st = App.takeState;
+  const quiz = st.quiz;
+  let score = 0;
+  quiz.questions.forEach((q,i)=>{ if(st.answers[i]===q.correctIndex) score++; });
+  const attempt = {
+    quizId: quiz.id,
+    quizTitle: quiz.title,
+    username: App.user,
+    score, total: quiz.questions.length,
+    answers: st.answers,
+    takenAt: Date.now()
+  };
+  await dbSet(`attempt:${App.user}:${quiz.id}:${attempt.takenAt}`, attempt, true);
+  App.takeState = null;
+  go('results', null, attempt);
+}
+
+/* ---------- Results ---------- */
+async function renderResults(param, attemptDirect){
+  // attemptDirect used right after finishing; param used when navigating from history
+  let attempt = attemptDirect;
+  if(!attempt && param){
+    const raw = await dbGet(param, true);
+    attempt = safeParse(raw, null);
+  }
+  const app = document.getElementById('app');
+  if(!attempt){
+    app.innerHTML = `<div class="empty-state">Result not found.</div>`;
+    return;
+  }
+  const quizRaw = await dbGet('quiz:' + attempt.quizId, true);
+  const quiz = safeParse(quizRaw, null);
+  const pct = Math.round((attempt.score/attempt.total)*100);
+  const grade = gradeLetter(pct);
+  let reviewHtml = '';
+  if(quiz){
+    reviewHtml = quiz.questions.map((q,i)=>{
+      const your = attempt.answers[i];
+      const correct = your === q.correctIndex;
+      return `
+        <div class="review-item ${correct?'correct':'incorrect'}">
+          <div class="review-head">
+            <span class="mark ${correct?'correct':'incorrect'}">${correct?'✓':'✗'}</span>
+            <span>${escapeHtml(q.question)}</span>
+          </div>
+          ${correct
+            ? `<div class="review-answer correct-answer">Your answer: ${escapeHtml(q.options[your])}</div>`
+            : `<div class="review-answer your-wrong">Your answer: ${your===null||your===undefined?'(skipped)':escapeHtml(q.options[your])}</div>
+               <div class="review-answer correct-answer">Correct answer: ${escapeHtml(q.options[q.correctIndex])}</div>`
+          }
+        </div>`;
+    }).join('');
+  }
+  app.innerHTML = `
+    <div class="results-wrap">
+      <div class="breadcrumb" style="text-align:left;" onclick="go('listing')">&larr; Back to quizzes</div>
+      <h2 class="section-title">${escapeHtml(attempt.quizTitle)}</h2>
+      <div class="grade-circle">
+        <span class="grade-letter">${grade}</span>
+        <span class="grade-frac">${attempt.score} / ${attempt.total}</span>
+      </div>
+      <div class="pen-note">${pct}% — ${pct>=80?'nice work!':pct>=60?'not bad!':'keep practicing!'}</div>
+      <div class="review-list">${reviewHtml || "<p class=\"muted\">The original quiz has been removed, so a detailed review is not available, but your score above is saved.</p>"}</div>
+      <div style="margin-top:26px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn" onclick="go('listing')">Take another quiz</button>
+        <button class="btn secondary" onclick="go('myresults')">My results</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- My Results ---------- */
+async function renderMyResults(){
+  const app = document.getElementById('app');
+  if(!App.user){
+    app.innerHTML = `
+      <div class="empty-state">
+        <span class="big">log in to see your results</span>
+        <div style="margin-top:16px;"><button class="btn" onclick="go('auth')">Log in / Register</button></div>
+      </div>`;
+    return;
+  }
+  app.innerHTML = `
+    <div class="section-head"><h2 class="section-title">My results</h2></div>
+    <div id="myResultsHost" class="loading">Fetching your results…</div>
+  `;
+  const keys = await dbList(`attempt:${App.user}:`, true);
+  const attempts = [];
+  for(const k of keys){
+    const raw = await dbGet(k, true);
+    const a = safeParse(raw, null);
+    if(a) attempts.push({...a, __key:k});
+  }
+  attempts.sort((a,b)=>b.takenAt - a.takenAt);
+  const host = document.getElementById('myResultsHost');
+  if(attempts.length===0){
+    host.innerHTML = `<div class="empty-state"><span class="big">no attempts yet</span>Take a quiz to see your scores here.<div style="margin-top:16px;"><button class="btn" onclick="go('listing')">Browse quizzes</button></div></div>`;
+    return;
+  }
+  host.className = 'quiz-grid';
+  host.innerHTML = attempts.map(a => {
+    const pct = Math.round((a.score/a.total)*100);
+    return `
+      <div class="quizcard" onclick="reopenResult('${a.__key}')">
+        <span class="tag">${gradeLetter(pct)}</span>
+        <h3>${escapeHtml(a.quizTitle)}</h3>
+        <p class="desc">Scored ${a.score} / ${a.total} (${pct}%)</p>
+        <div class="meta"><span>${new Date(a.takenAt).toLocaleDateString()}</span><span>Review →</span></div>
+      </div>
+    `;
+  }).join('');
+}
+function reopenResult(key){
+  go('results', key);
+}
+
+/* ============================= Boot ============================= */
+(async () => {
+  const works = await checkStorageWorks();
+  App.usingFallback = !works;
+  if(App.usingFallback) showFallbackBanner();
+  go('home');
+})();
+</script>
+</body>
+</html>
